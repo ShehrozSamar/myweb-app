@@ -1,0 +1,29 @@
+name: Node CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Syntax-check the server
+        run: node --check server.js
+      - name: Smoke-test the health endpoint
+        run: |
+          PORT=3000 node server.js &
+          for i in $(seq 1 15); do
+            if curl -fs http://127.0.0.1:3000/health; then exit 0; fi
+            sleep 1
+          done
+          echo "Health endpoint did not respond" >&2
+          exit 1
